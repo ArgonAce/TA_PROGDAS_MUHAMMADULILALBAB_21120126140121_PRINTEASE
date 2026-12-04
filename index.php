@@ -16,7 +16,7 @@ const ADMIN_PASS = "admin123";
 const EKSTENSI_IZIN = ["pdf", "doc", "docx", "ppt", "pptx", "txt"];
 
 // Tarif: [label, nilai, keterangan]. Satu sumber untuk PHP dan kalkulator JS.
-const TARIF_UKURAN = ["A4" => ["A4 Standar", 1, "210 × 297 mm"], "F4" => ["F4 Folio", 2, "215 × 330 mm, harga ×2"], "A3" => ["A3 Poster", 3, "297 × 420 mm, harga ×2"]];
+const TARIF_UKURAN = ["A4" => ["A4 Standar", 1, "210 × 297 mm"], "F4" => ["F4 Folio", 2, "215 × 330 mm, harga ×2"], "A3" => ["A3 Poster", 3, "297 × 420 mm, harga ×3"]];
 const TARIF_WARNA = ["hitam" => ["Hitam putih", 500, "Rp 500 / halaman"], "warna" => ["Berwarna", 1000, "Rp 1.000 / halaman"]];
 const TARIF_JILID = ["tanpa" => ["Tanpa jilid", 0, "Gratis"], "lakban" => ["Jilid lakban", 3000, "Rp 3.000 / salinan"], "spiral" => ["Jilid spiral", 7000, "Rp 7.000 / salinan"]];
 const STATUS_LIST = ["Menunggu", "Diproses", "Siap Diambil", "Diambil"];
@@ -153,7 +153,7 @@ class AntreanCetakQueue implements StrukturData
     private array $items = [];
     public function enqueue(PesananCetak $p): void
     {
-        $this->items[] =$p;
+        $this->items[] = $p;
     }
     public function dequeue(): ?PesananCetak
     {
@@ -175,13 +175,13 @@ class AntreanCetakQueue implements StrukturData
 
 class RiwayatAktivitasStack implements StrukturData
 {
-    public function __construct(private array $items = [], private int$kapasitas = 20)
+    public function __construct(private array $items = [], private int $kapasitas = 20)
     {
     }
-    public function push(string $judul, string$detail): void
+    public function push(string $judul, string $detail): void
     {
         $this->items[] = ["waktu" => date("H:i"), "judul" => $judul, "detail" => $detail];
-        while (count($this->items) >$this->kapasitas)
+        while (count($this->items) > $this->kapasitas)
             array_shift($this->items);
     }
     public function pop(): ?array
@@ -221,10 +221,11 @@ function bacaJson(string $path): array
 }
 
 // buat simpen data pembeli biar ga saling timpa
-function ubahJson(string $path, callable$fn): void
+function ubahJson(string $path, callable $fn): void
 {
     $fp = fopen($path, "c+");
-    flock($fp, LOCK_EX);$baru = $fn(json_decode(stream_get_contents($fp), true) ?: []);
+    flock($fp, LOCK_EX);
+    $baru = $fn(json_decode(stream_get_contents($fp), true) ?: []);
     ftruncate($fp, 0);
     rewind($fp);
     fwrite($fp, json_encode($baru, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
@@ -238,14 +239,14 @@ function semuaPesanan(): array
 function cari(string $id): ?PesananCetak
 {
     foreach (semuaPesanan() as $p)
-        if ($p->id ===$id)
+        if ($p->id === $id)
             return $p;
     return null;
 }
 
 function ubahPesanan(callable $fn): void
 {
-    ubahJson(FILE_ORDERS, fn(array $d) => array_map(fn($p) =>$p->toArray(), $fn(array_map([PesananCetak::class, "dariArray"], $d))));
+    ubahJson(FILE_ORDERS, fn(array $d) => array_map(fn($p) => $p->toArray(), $fn(array_map([PesananCetak::class, "dariArray"], $d))));
 }
 
 function ubahLog(callable $fn): void
@@ -256,28 +257,30 @@ function ubahLog(callable $fn): void
         return $s->toArray();
     });
 }
-function catatLog(string $judul, string$detail): void
+function catatLog(string $judul, string $detail): void
 {
-    ubahLog(fn($s) =>$s->push($judul,$detail));
+    ubahLog(fn($s) => $s->push($judul, $detail));
 }
 
 // Field tersembunyi token CSRF, aksi, id, dan filter halaman.
-function kunciCsrf(string $aksi, string$id = ""): string
+function kunciCsrf(string $aksi, string $id = ""): string
 {
     return "<input type='hidden' name='csrf' value='{$_SESSION["csrf"]}'><input type='hidden' name='aksi' value='$aksi'>"
         . "<input type='hidden' name='id' value='" . aman($id) . "'><input type='hidden' name='qs' value='" . aman($_SERVER["QUERY_STRING"] ?? "") . "'>";
 }
 
-function kembali(string $url, ?string $pesan = null, string$tipe = "ok"): never
+function kembali(string $url, ?string $pesan = null, string $tipe = "ok"): never
 {
-    if ($pesan !== null)$_SESSION["flash"] = [$tipe,$pesan];
+    if ($pesan !== null)
+        $_SESSION["flash"] = [$tipe, $pesan];
     header("Location: $url");
     exit;
 }
 
-function renderRadioCard(string $nama, array $opsi, string$terpilih): void
+function renderRadioCard(string $nama, array $opsi, string $terpilih): void
 {
-    foreach ($opsi as $kode => [$label, , $ket]) {$cek = $kode ===$terpilih ? " checked" : "";
+    foreach ($opsi as $kode => [$label, , $ket]) {
+        $cek = $kode === $terpilih ? " checked" : "";
         echo "<label class='cursor-pointer'><input type='radio' name='$nama' value='$kode' class='peer sr-only'$cek>"
             . "<span class='opt'><span class='block text-sm font-semibold'>$label</span><span class='block text-xs text-muted'>$ket</span></span></label>";
     }
@@ -286,7 +289,7 @@ function renderRadioCard(string $nama, array $opsi, string$terpilih): void
 // Pengujian mandiri: buka index.php?selftest
 function jalankanSelfTest(): never
 {
-    $buat = fn(string$uk, string $wr, string$jl, int $h, int$s) => PesananCetak::dariArray([
+    $buat = fn(string $uk, string $wr, string $jl, int $h, int $s) => PesananCetak::dariArray([
         "id" => "t",
         "nomor" => "T-$h",
         "nama" => "Uji",
@@ -300,25 +303,26 @@ function jalankanSelfTest(): never
         "nama_file" => "a.pdf",
         "tanggal" => "",
     ]);
-    [$a,$b] = [$buat("A4", "hitam", "lakban", 10, 2), $buat("A3", "warna", "tanpa", 5, 1)];
+    [$a, $b] = [$buat("A4", "hitam", "lakban", 10, 2), $buat("A3", "warna", "tanpa", 5, 1)];
     $q = new AntreanCetakQueue();
     $q->enqueue($a);
     $q->enqueue($b);
-    $s = new RiwayatAktivitasStack();$s->push("satu", "");
+    $s = new RiwayatAktivitasStack();
+    $s->push("satu", "");
     $s->push("dua", "");
     $k = new RiwayatAktivitasStack([], 2);
     foreach (["a", "b", "c"] as $x)
         $k->push($x, "");
     header("Content-Type: text/plain; charset=UTF-8");
     foreach ([
-        "Polimorfisme: A4 hitam putih + jilid lakban = Rp 12.000" => $a instanceof CetakHitamPutih &&$a->hitungTotal() === 12000,
-        "Polimorfisme: A3 berwarna = Rp 10.000" => $b instanceof CetakBerwarna &&$b->hitungTotal() === 10000,
+        "Polimorfisme: A4 hitam putih + jilid lakban = Rp 16.000" => $a instanceof CetakHitamPutih && $a->hitungTotal() === 16000,
+        "Polimorfisme: A3 berwarna = Rp 15.000" => $b instanceof CetakBerwarna && $b->hitungTotal() === 15000,
         "Queue FIFO: masuk pertama keluar pertama" => $q->dequeue()?->nomor === "T-10",
         "Stack LIFO: masuk terakhir keluar pertama" => $s->pop()["judul"] === "dua",
         "Stack kapasitas 2 (while): tiga push menyisakan 2 entri" => $k->size() === 2,
-        "Float: biaya per lembar = 600.0" => $a->biayaPerLembar() === 600.0,
+        "Float: biaya per lembar = 800.0" => $a->biayaPerLembar() === 800.0,
         "Override parent::: label berwarna menambah keterangan" => str_contains($b->label(), "cetak warna") && !str_contains($a->label(), "cetak warna"),
-    ] as $nama =>$lulus)
+    ] as $nama => $lulus)
         echo ($lulus ? "LULUS  " : "GAGAL  ") . "$nama\n";
     exit;
 }
@@ -352,18 +356,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     if ($aksi === "pesan") {
-        $in = fn(string$k): string => trim((string) ($_POST[$k] ?? ""));
+        $in = fn(string $k): string => trim((string) ($_POST[$k] ?? ""));
         $nama = mb_substr($in("nama"), 0, 80);
         $nim = mb_substr($in("nim"), 0, 30);
-        [$uk,$wr, $jl] = [$in("ukuran"), $in("warna"), $in("jilid")];
-        [$hal,$sal] = [(int) $in("halaman"), (int) $in("salinan")];
-        $berkas =$_FILES["dokumen"] ?? ["error" => UPLOAD_ERR_NO_FILE];
+        [$uk, $wr, $jl] = [$in("ukuran"), $in("warna"), $in("jilid")];
+        [$hal, $sal] = [(int) $in("halaman"), (int) $in("salinan")];
+        $berkas = $_FILES["dokumen"] ?? ["error" => UPLOAD_ERR_NO_FILE];
         $ext = strtolower(pathinfo($berkas["name"] ?? "", PATHINFO_EXTENSION));
 
         $err = match (true) {
             $nama === "" || $nim === "" => "Nama dan NIM wajib diisi.",
             !array_key_exists($uk, TARIF_UKURAN) || !array_key_exists($wr, TARIF_WARNA) || !array_key_exists($jl, TARIF_JILID) => "Spesifikasi cetakan tidak valid.",
-            $hal < 1 ||$hal > 500 || $sal < 1 ||$sal > 100 => "Halaman harus 1–500 dan salinan 1–100.",
+            $hal < 1 || $hal > 500 || $sal < 1 || $sal > 100 => "Halaman harus 1–500 dan salinan 1–100.",
             $berkas["error"] !== UPLOAD_ERR_OK => "Dokumen wajib diunggah (maksimal 10 MB).",
             $berkas["size"] > MAX_UPLOAD => "Ukuran file melebihi 10 MB.",
             !in_array($ext, EKSTENSI_IZIN, true) => "Format file tidak didukung.",
@@ -376,10 +380,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         if ($err !== "")
             kembali("index.php#form-pesan", $err, "err");
 
-        $dipakai = array_map(fn($x) =>$x->nomor, semuaPesanan());
+        $dipakai = array_map(fn($x) => $x->nomor, semuaPesanan());
         do {
             $nomor = "PE-" . date("ymd") . "-" . strtoupper(bin2hex(random_bytes(3)));
-        } while (in_array($nomor, $dipakai, true));$p = PesananCetak::dariArray([
+        } while (in_array($nomor, $dipakai, true));
+        $p = PesananCetak::dariArray([
             "id" => bin2hex(random_bytes(8)),
             "nomor" => $nomor,
             "nama" => $nama,
@@ -394,18 +399,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             "nama_file" => mb_substr(basename($berkas["name"]), 0, 120),
             "tanggal" => date("d-m-Y H:i"),
         ]);
-        ubahPesanan(fn(array $ps) => [...$ps,$p]);
-        catatLog("Pesanan masuk", "$nomor,$nama");
+        ubahPesanan(fn(array $ps) => [...$ps, $p]);
+        catatLog("Pesanan masuk", "$nomor, $nama");
         kembali("index.php?nomor=" . urlencode($nomor) . "&nim=" . urlencode($nim) . "#panel-lacak", "Pesanan masuk antrean. Simpan kode $nomor.");
     }
 
     // Dequeue
-    if ($isAdmin &&$aksi === "dequeue") {
+    if ($isAdmin && $aksi === "dequeue") {
         $diproses = null;
-        ubahPesanan(function (array $ps) use (&$diproses): array {$q = new AntreanCetakQueue();
-            foreach ($ps as$p)
+        ubahPesanan(function (array $ps) use (&$diproses): array {
+            $q = new AntreanCetakQueue();
+            foreach ($ps as $p)
                 if ($p->status === "Menunggu")
-                    $q->enqueue($p);$diproses = $q->dequeue();$diproses?->setStatus("Diproses");
+                    $q->enqueue($p);
+            $diproses = $q->dequeue();
+            $diproses?->setStatus("Diproses");
             return $ps;
         });
         if ($diproses) {
@@ -416,27 +424,27 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     if ($isAdmin && $aksi === "status" && in_array($_POST["status"] ?? "", STATUS_LIST, true) && ($p = cari($id))) {
-        $st =$_POST["status"];
-        ubahPesanan(function (array $ps) use ($id,$st): array {
-            foreach ($ps as$x)
-                if ($x->id ===$id)
+        $st = $_POST["status"];
+        ubahPesanan(function (array $ps) use ($id, $st): array {
+            foreach ($ps as $x)
+                if ($x->id === $id)
                     $x->setStatus($st);
             return $ps;
         });
-        catatLog("Status diubah", "{$p->nomor} menjadi$st");
+        catatLog("Status diubah", "{$p->nomor} menjadi $st");
     }
 
-    if ($isAdmin &&$aksi === "hapus" && ($p = cari($id))) {
+    if ($isAdmin && $aksi === "hapus" && ($p = cari($id))) {
         @unlink(DIR_UPLOADS . "/" . basename($p->file));
-        ubahPesanan(fn(array $ps) => array_values(array_filter($ps, fn($x) => $x->id !==$id)));
+        ubahPesanan(fn(array $ps) => array_values(array_filter($ps, fn($x) => $x->id !== $id)));
         catatLog("Pesanan dihapus", $p->nomor);
     }
 
     // Pop
-    if ($isAdmin &&$aksi === "pop_log") {
+    if ($isAdmin && $aksi === "pop_log") {
         $log = null;
         ubahLog(function (RiwayatAktivitasStack $s) use (&$log): void {
-            $log =$s->pop();
+            $log = $s->pop();
         });
         kembali("index.php?admin", $log ? "Log “{$log['judul']}” dihapus dari riwayat." : "Riwayat sudah kosong.", $log ? "ok" : "err");
     }
@@ -445,7 +453,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 // unduh dokumen hanya admin
-if ($isAdmin && isset($_GET["unduh"]) && ($p = cari((string)$_GET["unduh"])) && is_file($path = DIR_UPLOADS . "/" . basename($p->file))) {
+if ($isAdmin && isset($_GET["unduh"]) && ($p = cari((string) $_GET["unduh"])) && is_file($path = DIR_UPLOADS . "/" . basename($p->file))) {
     header("X-Content-Type-Options: nosniff");
     header("Content-Type: application/octet-stream");
     header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($p->nama_file));
@@ -456,32 +464,35 @@ if ($isAdmin && isset($_GET["unduh"]) && ($p = cari((string)$_GET["unduh"])) && 
 
 // data untuk tampilan
 $semua = semuaPesanan();
-$antrean = new AntreanCetakQueue();$urutan = [];
-$hitung = array_fill_keys(STATUS_LIST, 0);$pendapatan = 0;
-foreach ($semua as$p) {
+$antrean = new AntreanCetakQueue();
+$urutan = [];
+$hitung = array_fill_keys(STATUS_LIST, 0);
+$pendapatan = 0;
+foreach ($semua as $p) {
     $hitung[$p->status]++;
     if ($p->status === "Menunggu") {
-        $antrean->enqueue($p);$urutan[$p->id] =$antrean->size();
+        $antrean->enqueue($p);
+        $urutan[$p->id] = $antrean->size();
     }
     if ($p->status === "Diambil")
-        $pendapatan +=$p->hitungTotal();
+        $pendapatan += $p->hitungTotal();
 }
 $riwayat = new RiwayatAktivitasStack(bacaJson(FILE_LOGS));
 
 $halAdmin = isset($_GET["admin"]);
-[$flashTipe, $flashPesan] =$_SESSION["flash"] ?? [null, null];
+[$flashTipe, $flashPesan] = $_SESSION["flash"] ?? [null, null];
 unset($_SESSION["flash"]);
 
 // lacak pesanan
 $sedangLacak = isset($_GET["nomor"]);
 $hasil = null;
-foreach ($semua as$p) {
-    if ($sedangLacak && strcasecmp($p->nomor, trim((string)$_GET["nomor"])) === 0 && strcasecmp($p->nim, trim((string) ($_GET["nim"] ?? ""))) === 0)
-        $hasil =$p;
+foreach ($semua as $p) {
+    if ($sedangLacak && strcasecmp($p->nomor, trim((string) $_GET["nomor"])) === 0 && strcasecmp($p->nim, trim((string) ($_GET["nim"] ?? ""))) === 0)
+        $hasil = $p;
 }
 
 $filter = (string) ($_GET["s"] ?? "");
 $kata = strtolower(trim((string) ($_GET["q"] ?? "")));
-$daftar = array_filter($semua, fn($p) => ($filter === "" || $p->status ===$filter) && str_contains(strtolower("$p->nomor$p->nama $p->nim"), $kata));
+$daftar = array_filter($semua, fn($p) => ($filter === "" || $p->status === $filter) && str_contains(strtolower("$p->nomor $p->nama $p->nim"), $kata));
 
 require __DIR__ . "/tampilan.php";
